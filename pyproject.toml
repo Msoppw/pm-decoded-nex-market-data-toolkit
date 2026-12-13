@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pm-decoded-nex-market-data-toolkit"
+version = "0.1.0rc1"
+description = "Offline binary market book reconstruction, deterministic replay, and local profiling"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+]
+license = "MIT"
+license-files = ["LICENSE"]
+
+[project.scripts]
+nex-market-data = "nex_market_data.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["nex_market_data"]
