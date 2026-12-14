@@ -1,16 +1,20 @@
 # PM DECODED NEX Market Data Toolkit
 
-Reconstruct both sides of a binary market from public market-data messages that you supply. Replay a local capture deterministically, detect gaps and inconsistent books, and measure local reconstruction latency. This is an independent, unofficial toolkit, not an exchange client or an SDK.
+[![Offline CI](https://github.com/Msoppw/pm-decoded-nex-market-data-toolkit/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Msoppw/pm-decoded-nex-market-data-toolkit/actions/workflows/test.yml)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-15803d)](LICENSE)
 
-**Pre-release: synthetic inputs only; no live NEX compatibility claim.** No network access, credentials, account APIs, order handling, or persistent state. Tested against synthetic inputs only; no claim of compatibility with any particular service deployment. The documented frame subset is the compatibility contract.
+Rebuild both sides of a binary order book from local market data. Detect a missing update, withhold inconsistent book pairs, and reproduce the decisions from the same capture. Useful for feed debugging, fixtures, and regression tests.
 
-## Try it locally
+**Independent pre-release.** Tested on synthetic NEX-style inputs. No live NEX compatibility claim, network client, account access, or trading.
+
+## Quick start
 
 Python 3.11+. The runtime uses only the Python standard library. Run from a checkout before installing:
 
 ```sh
 PYTHONPATH=src python -m nex_market_data replay examples/synthetic.jsonl
-PYTHONPATH=src python -m nex_market_data replay examples/synthetic.jsonl --profile
+PYTHONPATH=src python -m nex_market_data replay examples/synthetic.jsonl --format csv
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
@@ -24,6 +28,31 @@ To install from this source tree using an existing local setuptools build backen
 python -m pip install . --no-index --no-build-isolation --no-deps
 nex-market-data replay examples/synthetic.jsonl
 ```
+
+## What happens when sequence 3 is missing?
+
+| Input | Result |
+| --- | --- |
+| Both books at seq 1, then shared seq 2 | Two verified pairs |
+| Delta at seq 4, missing seq 3 | Fence this market; publish no pair |
+| Explicit resync, fresh YES snapshot at seq 4 | Wait for NO |
+| Fresh NO snapshot at seq 4, then shared seq 5 | Publish at seq 4 and again at seq 5 |
+
+```mermaid
+flowchart LR
+  A[Local JSONL capture] --> B[Strict frame validation]
+  B --> C[Per-outcome books and cursors]
+  C --> D{Fresh paired state?}
+  D -->|Yes| E[Verified pair]
+  D -->|Gap or invalid update| F[Scoped fence]
+  F -->|Caller resync and fresh snapshots| C
+  E --> G[Replay digest and diagnostics]
+  F --> G
+```
+
+Run `PYTHONPATH=src python examples/walkthrough_gap.py` to see the exact fence reason and recovery using complementary updates. The pinned JSONL fixture tests shared sequencing, not complementary pricing; the toolkit does not prove that depth mirrors across outcomes.
+
+A successful replay may report fences: exit 0 means the file was accepted, not that every frame produced a pair. A malformed record exits 2 with its physical JSONL line number and no partial summary. JSON is the default output; CSV is a two-column diagnostic summary, not an event or book export.
 
 ## Library usage
 
@@ -46,3 +75,5 @@ Callers handle file ingestion or transports separately. On a transport break cal
 - [Architecture, input schema, replay, and profiling semantics](docs/ARCHITECTURE.md)
 - [Source provenance and release checks](docs/PROVENANCE.md)
 - [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+
+Project updates: [@pm_decoded on X](https://x.com/pm_decoded).

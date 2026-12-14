@@ -53,7 +53,22 @@ def _percentiles(samples):
 
 def replay(source, *, profile=False):
     """Consume binary JSONL and return stable event digest/statistics."""
-    header = _line(source)
+    line_number = 0
+
+    def next_row():
+        nonlocal line_number
+        line_number += 1
+        return _line(source)
+
+    try:
+        return _replay(next_row, profile=profile)
+    except ProtocolError as exc:
+        # Keep the error class stable and never echo the raw capture.
+        raise ProtocolError(f"line {line_number}: {exc}") from exc
+
+
+def _replay(next_row, *, profile):
+    header = next_row()
     need(header is not None and set(header) == {"format", "markets"}
          and header["format"] == "nex-market-data-replay-v1"
          and type(header["markets"]) is list and 1 <= len(header["markets"]) <= 64,
@@ -63,7 +78,7 @@ def replay(source, *, profile=False):
     events.update(_json(header) + b"\n")
     samples = []
     count = controls = published = fences = 0
-    while (row := _line(source)) is not None:
+    while (row := next_row()) is not None:
         kind = row.get("type")
         if kind == "frame":
             need(set(row) == {"type", "wall_ns", "mono_ns", "wire"} and type(row["wire"]) is str,
