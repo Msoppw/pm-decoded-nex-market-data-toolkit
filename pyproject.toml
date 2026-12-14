@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pm-decoded-nex-market-data-toolkit"
-version = "0.1.0rc1"
+version = "0.1.0rc2"
 description = "Offline binary market book reconstruction, deterministic replay, and local profiling"
 readme = "README.md"
 requires-python = ">=3.11"

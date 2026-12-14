@@ -1,6 +1,6 @@
 # Roadmap
 
-The project stays offline and synthetic-first until independent evidence justifies a broader compatibility claim. These are contributor-ready proposals, not filed issues or promised release dates.
+The project stays offline and synthetic-first until independent evidence justifies a broader compatibility claim. These are contributor tasks, not promised release dates. Check the [issue tracker](https://github.com/Msoppw/pm-decoded-nex-market-data-toolkit/issues) for current status.
 
 | Proposal | Labels | Acceptance criteria |
 |---|---|---|
