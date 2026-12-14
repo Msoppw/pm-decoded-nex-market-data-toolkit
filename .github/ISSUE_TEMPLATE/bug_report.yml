@@ -1,0 +1,10 @@
+name: Replay or reconstruction bug
+description: Share a minimal reproducible offline case
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Include version, Python version, command, expected and actual output, and a synthetic fixture. Do not share production captures or secrets.
+    validations:
+      required: true

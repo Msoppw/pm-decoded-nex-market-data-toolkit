@@ -37,3 +37,14 @@ The file is streamed with a per-line byte cap. It never uses the current time to
 ## Limits
 
 Synchronous and intended for one stream owner per instance. Concurrent callers need external synchronization. Validated means structurally consistent under these assumptions, not authenticated, tradeable, suitable for any financial use, or compatible with every possible feed. Feed capture, retries, heartbeat, access controls, and other networking are explicitly out of scope.
+
+## Relationship to Polymarket NEX
+
+The [official sequencing guide](https://docs.polymarket.com/nex/market-feed-sequencing) describes a shared market counter, separate outcome cursors, mirrored sequence numbers, an unsequenced initial snapshot, and recovery through resubscription. This toolkit models those concepts offline. Its strict freshness and pair-skew gates, conflicting-current-delta behavior, and optional hash verifier are local choices, not venue requirements. The library does not automatically resubscribe, verify the venue hash, or qualify post-trade full books from production; the project's supplied fixtures are synthetic. For a live integration use the official SDK and verify actual events independently.
+
+## Public API and diagnostics
+
+- `Market(condition, yes, no, tick_size, observed_ns)`: immutable caller-owned identity and observed metadata; pass a `Decimal` tick.
+- `BookReconstructor(markets)`: synchronous in-memory reconstruction over a caller-supplied iterable. Call `apply(raw, wall_ns=…, mono_ns=…)` for each captured frame. Inspect `confirmed` and `fences` on its result.
+- `reset_transport(conditions)` invalidates the named local books; `resynchronize(condition, metadata=None)` is an explicit caller acknowledgement before feeding fresh snapshots. Never reuse cached pairs across a reset.
+- `replay(source, profile=False)`: consumes a binary newline-terminated JSONL stream and produces a summary. Protocol input failures carry the physical line number; never treat a prior successful summary as evidence for a refused file.

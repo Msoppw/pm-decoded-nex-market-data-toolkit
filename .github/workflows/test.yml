@@ -29,5 +29,5 @@ jobs:
           python-version: ${{ matrix.version }}
       - name: Run offline unit tests
         run: python -m unittest discover -s tests -v
-      - name: Verify the synthetic replay digest
-        run: python -m nex_market_data replay examples/synthetic.jsonl
+      - name: Verify CSV replay entry point
+        run: python -m nex_market_data replay examples/synthetic.jsonl --format csv
