@@ -1,4 +1,5 @@
 """Write a synthetic, deterministic binary-market sequence to stdout."""
+import argparse
 import json
 import sys
 
@@ -7,7 +8,7 @@ MS = 1_000_000
 EPOCH = "126cc145-d878-4859-be7a-9c02e0ad5d4b"
 
 
-def events():
+def events(*, transport_reset=False):
     def snapshot(token, seq, step):
         return {"event_type": "book", "market": "demo-1", "asset_id": token,
                 "epoch": EPOCH, "seq": seq, "timestamp": WALL_NS//MS + step,
@@ -28,6 +29,14 @@ def events():
            "markets": [{"condition": "demo-1", "yes": "101", "no": "102",
                         "tick_size": "0.01", "observed_ns": WALL_NS}]}
     yield frame(0, [snapshot("101", 1, 0), snapshot("102", 1, 0)])
+    if transport_reset:
+        # Keep the cursor and depth unchanged so only the reset prevents
+        # pairing the first fresh snapshot with the cached opposite book.
+        yield {"type": "reset", "conditions": ["demo-1"]}
+        yield frame(1, snapshot("101", 1, 1))
+        yield frame(2, snapshot("102", 1, 2))
+        return
+
     yield frame(1, delta(2, 1))
     yield frame(2, delta(4, 2))  # deliberately missing sequence 3
     yield {"type": "resync", "condition": "demo-1"}
@@ -37,5 +46,9 @@ def events():
 
 
 if __name__ == "__main__":
-    for event in events():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--transport-reset", action="store_true",
+                        help="show transport recovery instead of a sequence gap")
+    args = parser.parse_args()
+    for event in events(transport_reset=args.transport_reset):
         sys.stdout.write(json.dumps(event, sort_keys=True, separators=(",", ":"))+"\n")

@@ -20,6 +20,24 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(left["events_sha256"],expected)
         self.assertEqual((left["frames"],left["verified_pairs"],left["scoped_fences"],left["controls"]),(6,4,1,1))
 
+    def test_transport_reset_waits_for_both_fresh_snapshots(self):
+        capture = self.source.with_name("transport_reset.jsonl").read_bytes()
+        header, initial, reset, yes, no = capture.splitlines(keepends=True)
+        before = header + initial
+        self.assertEqual(replay(io.BytesIO(before))["verified_pairs"], 1)
+
+        # Without the reset, the cached opposite book would still be usable.
+        self.assertEqual(replay(io.BytesIO(before + yes))["verified_pairs"], 2)
+        one_fresh = before + reset + yes
+        self.assertEqual(replay(io.BytesIO(one_fresh))["verified_pairs"], 1)
+
+        result = replay(io.BytesIO(one_fresh + no))
+        self.assertEqual(result["verified_pairs"], 2)
+        self.assertEqual(result["controls"], 1)
+        self.assertEqual(result["scoped_fences"], 0)
+        self.assertEqual(result["events_sha256"],
+                         "6803a4126482a4f52e50562505d30f86dd6c6ac31bcce1e8120c1fce61f52950")
+
     def test_profile_is_additive(self):
         result = replay(io.BytesIO(self.source.read_bytes()),profile=True)
         self.assertEqual(result["local_apply_latency"]["distribution"]["samples"],6)

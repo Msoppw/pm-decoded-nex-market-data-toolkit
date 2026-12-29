@@ -22,6 +22,14 @@ For a larger synthetic timing run, use `PYTHONPATH=src python examples/profile_r
 
 The example emits four verified pairs from six frame records, detects one intentional sequence gap, and records one resync. The event digest is `ba5d04f2435390a623ce8473772f39628207ca1ffd669f44fe9694e56922e12b`. Generate the same input with `python examples/generate_demo.py`.
 
+To replay a transport reset with the same sequence number on both sides of the reset, run:
+
+```sh
+PYTHONPATH=src python -m nex_market_data replay examples/transport_reset.jsonl
+```
+
+The initial snapshots publish one verified pair. The reset clears both books. The fresh YES snapshot alone adds no pair. The fresh NO snapshot brings the total to two. Expect three frames, one control, zero fences and digest `6803a4126482a4f52e50562505d30f86dd6c6ac31bcce1e8120c1fce61f52950`. Regenerate the synthetic input with `python examples/generate_demo.py --transport-reset > examples/transport_reset.jsonl`.
+
 To install from this source tree using an existing local setuptools build backend:
 
 ```sh
