@@ -24,6 +24,34 @@ class CliTest(unittest.TestCase):
         self.assertEqual(summary["events_sha256"], EXPECTED)
         self.assertEqual((summary["verified_pairs"], summary["scoped_fences"]), (4, 1))
 
+    def replay_header_only(self, *args):
+        with tempfile.TemporaryDirectory() as root:
+            capture = Path(root) / "header.jsonl"
+            with DEMO.open("rb") as source:
+                capture.write_bytes(source.readline())
+            result = run_replay(capture, *args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def test_header_only_json_omits_latency_by_default(self):
+        summary = self.replay_header_only()
+        self.assertEqual(summary["frames"], 0)
+        self.assertNotIn("local_apply_latency", summary)
+
+    def test_header_only_profile_has_null_distribution(self):
+        summary = self.replay_header_only("--profile")
+        self.assertEqual(summary["frames"], 0)
+        self.assertIsNone(summary["local_apply_latency"]["distribution"])
+
+    def test_profiled_json_has_one_sample_per_frame(self):
+        result = run_replay(DEMO, "--profile")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads(result.stdout)
+        distribution = summary["local_apply_latency"]["distribution"]
+        self.assertEqual(distribution["unit"], "ns")
+        self.assertGreater(summary["frames"], 0)
+        self.assertEqual(distribution["samples"], summary["frames"])
+
     def test_csv_matches_json_summary(self):
         result = run_replay(DEMO, "--format", "csv", "--profile")
         self.assertEqual(result.returncode, 0, result.stderr)
